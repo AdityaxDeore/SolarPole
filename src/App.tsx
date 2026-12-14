@@ -465,11 +465,11 @@ export default function App() {
               className="rounded-[0.8rem] border border-transparent bg-transparent backdrop-blur-[8px] px-2 py-1.5 text-[#ffffffd6] text-[0.85rem]"
 
             >
-              <option value="en" className="bg-transparent text-white">
+              <option value="en" className="bg-transparent text-black">
                 English
               </option>
 
-              <option value="hi" className="bg-transparent text-white">
+              <option value="hi" className="bg-transparent text-black">
                 हिन्दी
               </option>
             </select>
@@ -554,11 +554,11 @@ export default function App() {
                 onChange={(event) => setLanguage(event.target.value === 'hi' ? 'hi' : 'en')}
                 className="rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-white"
               >
-                <option value="en" className="bg-transparent text-white">
+                <option value="en" className="bg-transparent text-black">
                   English
                 </option>
 
-                <option value="hi" className="bg-transparent text-white">
+                <option value="hi" className="bg-transparent text-black">
                   हिन्दी
                 </option>
               </select>
