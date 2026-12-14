@@ -458,15 +458,20 @@ export default function App() {
 
           {/* Call-to-Action - Right side */}
           <div className="hidden md:flex items-center gap-3 z-10">
-                <select
+            <select
               aria-label="Language"
               value={language}
               onChange={(event) => setLanguage(event.target.value === 'hi' ? 'hi' : 'en')}
-             className="rounded-[0.8rem] border border-transparent bg-transparent backdrop-blur-[8px] px-2 py-1.5 text-[#ffffffd6] text-[0.85rem]"
-              
+              className="rounded-[0.8rem] border border-transparent bg-transparent backdrop-blur-[8px] px-2 py-1.5 text-[#ffffffd6] text-[0.85rem]"
+
             >
-              <option value="en">English</option>
-              <option value="hi">हिन्दी</option>
+              <option value="en" className="bg-transparent text-white">
+                English
+              </option>
+
+              <option value="hi" className="bg-transparent text-white">
+                हिन्दी
+              </option>
             </select>
             <button
               onClick={() => { window.location.href = '/solar_advanced.html'; }}
@@ -549,8 +554,13 @@ export default function App() {
                 onChange={(event) => setLanguage(event.target.value === 'hi' ? 'hi' : 'en')}
                 className="rounded-lg border border-white/15 bg-slate-950/80 px-3 py-2 text-white"
               >
-                <option value="en">English</option>
-                <option value="hi">हिन्दी</option>
+                <option value="en" className="bg-transparent text-white">
+                  English
+                </option>
+
+                <option value="hi" className="bg-transparent text-white">
+                  हिन्दी
+                </option>
               </select>
             </label>
             <button
