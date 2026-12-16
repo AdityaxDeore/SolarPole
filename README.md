@@ -26,19 +26,36 @@
 
 ## 📖 Table of Contents
 
-- [Why SolarPole?](#-why-solarpole)
-- [Features](#-features)
-- [How It Works](#-how-it-works)
-- [Calculation Model & Assumptions](#-calculation-model--assumptions)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Configuration](#-configuration)
-- [Roadmap](#-roadmap)
-- [Contributing](#-contributing)
-- [Limitations & Responsible Use](#-limitations--responsible-use)
-- [License](#-license)
-- [Acknowledgements](#-acknowledgements)
+- [☀️ SolarPole](#️-solarpole)
+    - [AI-powered rooftop solar analysis for India](#ai-powered-rooftop-solar-analysis-for-india)
+  - [📖 Table of Contents](#-table-of-contents)
+  - [🌍 Why SolarPole?](#-why-solarpole)
+  - [✨ Features](#-features)
+    - [🗺️ Roof \& site setup](#️-roof--site-setup)
+    - [⚡ Energy \& weather](#-energy--weather)
+    - [💰 Financial analysis](#-financial-analysis)
+    - [🌱 Environmental impact](#-environmental-impact)
+    - [🤖 AI consultant](#-ai-consultant)
+    - [📄 Reports](#-reports)
+    - [🌐 Languages](#-languages)
+    - [📷 Screenshots](#-screenshots)
+  - [🧠 How It Works](#-how-it-works)
+    - [Architecture](#architecture)
+  - [⚙️ Calculation Model \& Assumptions](#️-calculation-model--assumptions)
+  - [🛠️ Tech Stack](#️-tech-stack)
+  - [📁 Project Structure](#-project-structure)
+  - [🚀 Getting Started](#-getting-started)
+    - [Prerequisites](#prerequisites)
+    - [Option 1 — Run the full app locally (recommended)](#option-1--run-the-full-app-locally-recommended)
+    - [Option 2 — Work on the landing page (React + Vite)](#option-2--work-on-the-landing-page-react--vite)
+    - [Deploying to Vercel](#deploying-to-vercel)
+  - [🔐 Configuration](#-configuration)
+  - [🗺️ Roadmap](#️-roadmap)
+  - [🤝 Contributing](#-contributing)
+    - [Reporting bugs](#reporting-bugs)
+  - [⚠️ Limitations \& Responsible Use](#️-limitations--responsible-use)
+  - [📄 License](#-license)
+  - [🙌 Acknowledgements](#-acknowledgements)
 
 ## 🌍 Why SolarPole?
 
@@ -81,6 +98,9 @@ SolarPole gives a **fast, free, data-backed first answer**. It combines satellit
 
 ### 📄 Reports
 - One-click **PDF report** export (jsPDF + html2canvas)
+
+### 🌐 Languages
+- Switch between **English and Hindi** from the language selector; the preference is saved across navigation.
 
 
 ### 📷 Screenshots
