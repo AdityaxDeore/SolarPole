@@ -37,10 +37,8 @@
     - [🌱 Environmental impact](#-environmental-impact)
     - [🤖 AI consultant](#-ai-consultant)
     - [📄 Reports](#-reports)
-    - [🌐 Languages](#-languages)
     - [📷 Screenshots](#-screenshots)
-  - [🧠 How It Works](#-how-it-works)
-    - [Architecture](#architecture)
+    - [🌐 Languages](#-languages)
   - [⚙️ Calculation Model \& Assumptions](#️-calculation-model--assumptions)
   - [🛠️ Tech Stack](#️-tech-stack)
   - [📁 Project Structure](#-project-structure)
@@ -99,13 +97,18 @@ SolarPole gives a **fast, free, data-backed first answer**. It combines satellit
 ### 📄 Reports
 - One-click **PDF report** export (jsPDF + html2canvas)
 
-### 🌐 Languages
-- Switch between **English and Hindi** from the language selector; the preference is saved across navigation.
-
+<<<<<<< HEAD
 
 ### 📷 Screenshots
 
 
+=======
+### 🌐 Languages
+- Switch between **English and Hindi** from the language selector; the preference is saved across navigation.
+
+<!--
+📸 Add screenshots here once you have them, for example:
+>>>>>>> pr-9
 
 <p align="center">
 
