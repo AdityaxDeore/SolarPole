@@ -54,24 +54,32 @@ const AZIMUTH_FACTOR_TABLE = [
 const DEFAULT_AZIMUTH_DEG = 180;
 const DEFAULT_TILT_DEG = 28;
 
-const COMPASS_POINTS = [
-    "N",
-    "NE",
-    "E",
-    "SE",
-    "S",
-    "SW",
-    "W",
-    "NW",
-];
+const COMPASS_POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+/**
+ * Strict numeric parse: numbers and numeric strings only. null, "" and
+ * booleans are not numbers here — Number(null) === 0 would silently turn
+ * a missing azimuth into due north, the worst direction, instead of the
+ * south default.
+ */
+function toFiniteNumber(value) {
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? value : null;
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+}
 
 /**
  * Wrap any azimuth input into [0, 360). Non-numeric input falls back to
  * the south default so a bad UI value can never poison the calculation.
  */
 function normalizeAzimuthDeg(azimuthDeg) {
-    const value = Number(azimuthDeg);
-    if (!Number.isFinite(value)) return DEFAULT_AZIMUTH_DEG;
+    const value = toFiniteNumber(azimuthDeg);
+    if (value === null) return DEFAULT_AZIMUTH_DEG;
     return ((value % 360) + 360) % 360;
 }
 
@@ -112,9 +120,9 @@ function interpolateAxis(knots, value) {
  */
 function azimuthFactor(azimuthDeg, tiltDeg) {
     const deviation = azimuthDeviationDeg(azimuthDeg);
-    const tilt = Number.isFinite(Number(tiltDeg))
-        ? clamp(Number(tiltDeg), 0, 90)
-        : DEFAULT_TILT_DEG;
+    const parsedTilt = toFiniteNumber(tiltDeg);
+    const tilt =
+        parsedTilt === null ? DEFAULT_TILT_DEG : clamp(parsedTilt, 0, 90);
 
     const devAxis = interpolateAxis(AZIMUTH_DEVIATION_KNOTS, deviation);
     const tiltAxis = interpolateAxis(AZIMUTH_TILT_KNOTS, tilt);
@@ -141,8 +149,8 @@ function weightedAzimuthFactor(sections, fallbackTiltDeg) {
     let weightedSum = 0;
     let totalArea = 0;
     for (const section of sections) {
-        const area = Number(section && section.area);
-        if (!Number.isFinite(area) || area <= 0) continue;
+        const area = toFiniteNumber(section && section.area);
+        if (area === null || area <= 0) continue;
         const tilt =
             section.tiltDeg !== undefined ? section.tiltDeg : fallbackTiltDeg;
         weightedSum += area * azimuthFactor(section.azimuthDeg, tilt);
@@ -172,15 +180,17 @@ function suggestAzimuthFromPolygon(points) {
 
     // Local flat-earth projection around the first point is plenty for
     // picking the longest edge of a single roof.
-    const origin = points[0];
-    const latRad = (Number(origin.lat) * Math.PI) / 180;
-    const projected = points.map((point) => ({
-        x: (Number(point.lng) - Number(origin.lng)) * Math.cos(latRad),
-        y: Number(point.lat) - Number(origin.lat),
+    const coords = points.map((point) => ({
+        lat: toFiniteNumber(point && point.lat),
+        lng: toFiniteNumber(point && point.lng),
     }));
-    if (projected.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) {
-        return null;
-    }
+    if (coords.some((p) => p.lat === null || p.lng === null)) return null;
+    const origin = coords[0];
+    const latRad = (origin.lat * Math.PI) / 180;
+    const projected = coords.map((point) => ({
+        x: (point.lng - origin.lng) * Math.cos(latRad),
+        y: point.lat - origin.lat,
+    }));
 
     let longest = null;
     for (let i = 0; i < projected.length; i++) {

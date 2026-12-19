@@ -82,6 +82,15 @@ test("normalisation wraps and bad input falls back to south", () => {
     assert.equal(normalizeAzimuthDeg(-90), 270);
     assert.equal(normalizeAzimuthDeg("east"), 180);
     assert.equal(normalizeAzimuthDeg(undefined), 180);
+    // null / "" / booleans must not become 0 (due north) via Number().
+    assert.equal(normalizeAzimuthDeg(null), 180);
+    assert.equal(normalizeAzimuthDeg(""), 180);
+    assert.equal(normalizeAzimuthDeg(true), 180);
+    assert.equal(normalizeAzimuthDeg("90"), 90);
+    // A missing tilt falls back to the default tilt, not flat (which
+    // would erase the azimuth penalty entirely).
+    assert.equal(azimuthFactor(90, null), azimuthFactor(90, 28));
+    assert.equal(azimuthFactor(90, ""), azimuthFactor(90, 28));
     assert.equal(azimuthDeviationDeg(90), 90);
     assert.equal(azimuthDeviationDeg(270), 90);
     assert.equal(azimuthFactor("junk", 28), 1);
@@ -94,6 +103,8 @@ test("compass labels", () => {
     assert.equal(compassLabel(180), "S");
     assert.equal(compassLabel(225), "SW");
     assert.equal(compassLabel(270), "W");
+    assert.equal(compassLabel(315), "NW");
+    assert.equal(compassLabel(359), "N");
 });
 
 test("per-section factor is area-weighted", () => {
@@ -113,6 +124,10 @@ test("per-section factor is area-weighted", () => {
     assert.equal(weightedAzimuthFactor([], 28), 1);
     assert.equal(weightedAzimuthFactor([{ area: 0, azimuthDeg: 0 }], 28), 1);
     assert.equal(weightedAzimuthFactor(undefined, 28), 1);
+    assert.equal(
+        weightedAzimuthFactor([{ area: true, azimuthDeg: 0 }], 28),
+        1,
+    );
 });
 
 test("suggests the southerly perpendicular of the longest edge", () => {
@@ -139,4 +154,22 @@ test("suggests the southerly perpendicular of the longest edge", () => {
 
     assert.equal(suggestAzimuthFromPolygon([]), null);
     assert.equal(suggestAzimuthFromPolygon([{ lat: 1, lng: 2 }]), null);
+    // Missing coordinates are not 0,0 — no suggestion from garbage.
+    assert.equal(
+        suggestAzimuthFromPolygon([
+            { lat: null, lng: null },
+            { lat: 1, lng: 2 },
+            { lat: 2, lng: 2 },
+        ]),
+        null,
+    );
+    // Degenerate polygon (all points the same) has no longest edge.
+    assert.equal(
+        suggestAzimuthFromPolygon([
+            { lat: 1, lng: 2 },
+            { lat: 1, lng: 2 },
+            { lat: 1, lng: 2 },
+        ]),
+        null,
+    );
 });

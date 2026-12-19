@@ -6013,6 +6013,8 @@
             );
             document.getElementById("optimalTiltHint").textContent =
                 `Optimal: ${optimalTilt}° (${Math.round(tiltEfficiency * 100)}% efficiency)`;
+            // The azimuth hint percentage depends on tilt too.
+            updateAzimuth(currentAzimuth);
         }
 
         function calculateTiltEfficiency(tilt, optimalTilt) {
@@ -6055,9 +6057,11 @@
             const hint = document.getElementById("azimuthHint");
             if (hint) {
                 hint.textContent =
-                    percent === 0
+                    currentAzimuth === 180
                         ? "Facing due south — best yield. In multi-roof mode each saved section keeps its own direction."
-                        : `${percent}% vs due south at ${currentTilt}° tilt. In multi-roof mode each saved section keeps its own direction.`;
+                        : percent === 0
+                          ? `About the same as due south at ${currentTilt}° tilt. In multi-roof mode each saved section keeps its own direction.`
+                          : `${percent}% vs due south at ${currentTilt}° tilt. In multi-roof mode each saved section keeps its own direction.`;
             }
         }
 
@@ -9966,6 +9970,8 @@ ${systemContext}`,
             if (tiltValue) tiltValue.textContent = `${optimalTilt}°`;
             if (optimalHint)
                 optimalHint.textContent = `Optimal: ${optimalTilt}° (100% efficiency)`;
+            // Sync the azimuth hint/preset with the initial tilt.
+            updateAzimuth(currentAzimuth);
         }
 
         // ============================================
@@ -10207,8 +10213,8 @@ ${systemContext}`,
                     [180, "S"],
                     [225, "SW"],
                     [270, "W"],
-                        [315, "NW"],
-                    ])
+                    [315, "NW"],
+                ])
                     .map(
                         ([deg, label]) =>
                             `<option value="${deg}"${deg === selected ? " selected" : ""}>${label} ${deg}°</option>`,
@@ -10443,8 +10449,12 @@ ${systemContext}`,
                         currentTilt,
                     ),
                 };
+                // In multi-roof mode the factor is area-weighted across
+                // sections, so naming one direction would mislead.
                 doc.text(
-                    `${pdfAzimuth.azimuthDeg}° ${pdfAzimuth.label} (${pdfAzimuth.percentVsSouth}% vs south)`,
+                    pdfAzimuth.sections && pdfAzimuth.sections.length > 1
+                        ? `${pdfAzimuth.sections.length} sections (${pdfAzimuth.percentVsSouth}% vs south)`
+                        : `${pdfAzimuth.azimuthDeg}° ${pdfAzimuth.label} (${pdfAzimuth.percentVsSouth}% vs south)`,
                     col3,
                     yPos + 28,
                 );
