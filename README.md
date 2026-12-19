@@ -72,6 +72,7 @@ SolarPole gives a **fast, free, data-backed first answer**. It combines satellit
 - **Obstacle marking** (water tanks, stair-cases, etc.) so panels are not placed on them
 - **Automatic panel layout** with rotation optimisation to fit as many panels as possible
 - **Tilt control** with an optimal-tilt hint based on latitude
+- **Roof azimuth control** (slider, numeric input and S/SE/SW/E/W/N presets, default due south) with a per-section direction in multi-roof mode and the yield difference vs due south shown live
 - **Location search** (Nominatim geocoding) and "locate me"
 - **Nearby-building shading** analysis
 
@@ -179,7 +180,7 @@ All assumptions live in code as named constants so they can be reviewed and impr
 | System cost | ₹48 per watt (all-in) |
 | System losses | 92 % system efficiency, 1.5 % shading loss |
 | Degradation | 2 % in year 1, then 0.5 %/year |
-| Tilt / azimuth | Optimal tilt ≈ latitude (0.4 % loss per degree off); azimuth assumed true south |
+| Tilt / azimuth | Optimal tilt ≈ latitude (0.4 % loss per degree off); azimuth default true south (180°), loss vs south from a tilt-aware lookup in [`frontend/azimuth.js`](frontend/azimuth.js) based on [PVGIS](https://re.jrc.ec.europa.eu/pvg_tools/en/) / [NREL PVWatts](https://pvwatts.nlr.gov/downloads/pvwattsv5.pdf) orientation data (at 25° tilt: SE/SW ≈ 95 % of south, E/W ≈ 83 %, north ≈ 62 %; smaller losses at low tilt) |
 | Tariff | Tiered slabs (₹3.0 / 4.5 / 6.5 / 8.0 per unit, Delhi reference) |
 | Net-metering export credit | ₹3.5 / kWh |
 | Default household usage | 6,000 kWh / year |
@@ -298,7 +299,7 @@ Ideas where help is especially welcome. Items are grouped by difficulty.
 **🟡 Intermediate**
 - [ ] State-wise electricity tariffs and net-metering rules (currently a Delhi reference)
 - [ ] Make assumptions (cost per watt, tariff, usage, discount rate) editable in the UI
-- [ ] Let users choose roof azimuth instead of assuming true south
+- [x] Let users choose roof azimuth instead of assuming true south
 - [ ] Show a transparent step-by-step calculation breakdown
 - [ ] Keep emission-factor and result values consistent between the dashboard and PDF report
 - [ ] Add a free, openly licensed satellite-imagery option as an alternative base layer
@@ -345,7 +346,7 @@ SolarPole provides **preliminary estimates for awareness and exploration**. Real
 
 - Coverage is limited to **India**
 - Tariffs, costs and export rates are **simplified defaults**, not live prices
-- Roof azimuth is assumed to be true south; shading analysis is simplified
+- Roof azimuth uses a simplified tilt-aware loss lookup (PVGIS/PVWatts-based, east/west treated symmetrically) rather than an hourly site simulation; shading analysis is simplified
 - Roof area from drawn polygons and OpenStreetMap footprints can differ from reality
 
 **Always get a professional site survey and a formal quote before making an installation or investment decision.**
