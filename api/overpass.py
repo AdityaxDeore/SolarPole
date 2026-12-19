@@ -158,3 +158,4 @@ class handler(BaseHTTPRequestHandler):
             self._send_json_response(500, {
                 'error': 'Internal server error. Please try again later.'
             })
+from backend.api.overpass import handler
