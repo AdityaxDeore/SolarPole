@@ -4954,6 +4954,37 @@
                             </div>
                         </div>
 
+                        <!-- Roof Azimuth (facing direction) -->
+                        <div class="slider-container">
+                            <div class="slider-header">
+                                <span class="slider-label">Roof Direction (Azimuth)</span>
+                                <span class="slider-value" id="azimuthValue">180&deg; S</span>
+                            </div>
+                            <input type="range" id="azimuthSlider" min="0" max="359" step="1" value="180"
+                                aria-label="Roof azimuth in degrees, 180 is south"
+                                oninput="updateAzimuth(this.value)" />
+                            <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center;">
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="180" onclick="updateAzimuth(180)">S</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="135" onclick="updateAzimuth(135)">SE</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="225" onclick="updateAzimuth(225)">SW</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="90" onclick="updateAzimuth(90)">E</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="270" onclick="updateAzimuth(270)">W</button>
+                                <button type="button" class="btn btn-ghost azimuth-preset" data-azimuth="0" onclick="updateAzimuth(0)">N</button>
+                                <input type="number" id="azimuthInput" min="0" max="359" step="1" value="180"
+                                    aria-label="Roof azimuth in degrees"
+                                    style="width: 72px; padding: 6px 8px;"
+                                    onchange="updateAzimuth(this.value)" />
+                                <span style="font-size: 11px; color: var(--text-muted);">deg (0=N, 90=E, 180=S, 270=W)</span>
+                            </div>
+                            <div id="azimuthHint" style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+                                Facing due south &mdash; best yield. In multi-roof mode each saved section keeps its own direction.
+                            </div>
+                            <button type="button" class="btn btn-ghost" style="padding: 4px 8px; font-size: 11px; margin-top: 4px;"
+                                onclick="suggestAzimuthFromRoof()">
+                                Suggest from roof shape
+                            </button>
+                        </div>
+
                         <!-- Advanced Features Toolbar -->
                         <div class="feature-toolbar">
                             <button class="feature-btn" id="obstacleBtn" onclick="toggleObstacleMode()"
@@ -5543,6 +5574,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.0.0/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="azimuth.js"></script>
 
     <script>
         const languageSelect = document.getElementById("languageSelect");
@@ -5663,6 +5695,8 @@
         let currentPanelCount = 35;
         let currentRotation = 0;
         let currentTilt = 28; // Default optimal tilt for India (Delhi reference, latitude ~28.6°)
+        let currentAzimuth = 180; // Roof azimuth, 180 = true south (optimal, matches previous assumption)
+        let lastAzimuthSummary = null; // Set by calculateSolar() for the PDF report
         let drawnLayer = null;
         let monthlyChart, savingsChart;
         let actualPanelsFit = 0;
@@ -5990,6 +6024,58 @@
         function getOptimalTilt() {
             // Optimal tilt angle ≈ latitude for annual average (Delhi ~28.6°)
             return Math.round(currentLat);
+        }
+
+        // Roof azimuth control. Model + sources live in azimuth.js
+        // (SolarPoleAzimuth); 180 = south gives a factor of exactly 1,
+        // so results only change when the user picks another direction.
+        function updateAzimuth(value) {
+            currentAzimuth = Math.round(
+                SolarPoleAzimuth.normalizeAzimuthDeg(value),
+            ) % 360;
+            const label = SolarPoleAzimuth.compassLabel(currentAzimuth);
+            const percent = SolarPoleAzimuth.azimuthPercentVsSouth(
+                currentAzimuth,
+                currentTilt,
+            );
+            const valueEl = document.getElementById("azimuthValue");
+            if (valueEl) valueEl.textContent = `${currentAzimuth}° ${label}`;
+            const slider = document.getElementById("azimuthSlider");
+            if (slider) slider.value = currentAzimuth;
+            const input = document.getElementById("azimuthInput");
+            if (input) input.value = currentAzimuth;
+            document
+                .querySelectorAll(".azimuth-preset")
+                .forEach((btn) =>
+                    btn.classList.toggle(
+                        "active",
+                        Number(btn.dataset.azimuth) === currentAzimuth,
+                    ),
+                );
+            const hint = document.getElementById("azimuthHint");
+            if (hint) {
+                hint.textContent =
+                    percent === 0
+                        ? "Facing due south — best yield. In multi-roof mode each saved section keeps its own direction."
+                        : `${percent}% vs due south at ${currentTilt}° tilt. In multi-roof mode each saved section keeps its own direction.`;
+            }
+        }
+
+        // Optional helper: guess from the drawn polygon's longest edge.
+        // Only runs on an explicit click, never applied silently.
+        function suggestAzimuthFromRoof() {
+            const points = (drawnLayer && drawnLayer.getLatLngs()[0]) || [];
+            const suggestion =
+                SolarPoleAzimuth.suggestAzimuthFromPolygon(points);
+            if (suggestion === null) {
+                showStatus("Draw a roof first, then I can suggest a direction", "warning");
+                return;
+            }
+            updateAzimuth(suggestion);
+            showStatus(
+                `Suggested ${suggestion}° (${SolarPoleAzimuth.compassLabel(suggestion)}) from the roof shape — adjust if your panels face another way`,
+                "info",
+            );
         }
 
         function computeSystemFromPanelCount(panelCount) {
@@ -8588,13 +8674,34 @@
                 const tiltLoss = tiltDeviation * 0.004; // 0.4% per degree (more accurate)
                 const tiltDerating = Math.max(0.87, 1 - tiltLoss);
 
-                // Azimuth optimization (South-facing = 180° is optimal for India, being in the Northern Hemisphere)
-                const optimalAzimuth = 180; // True South
-                const userAzimuth = 180; // Assume optimal for now
-                const azimuthDeviation = Math.abs(userAzimuth - optimalAzimuth);
-                const azimuthLoss =
-                    azimuthDeviation > 45 ? 0.1 : (azimuthDeviation / 45) * 0.05;
-                const azimuthDerating = 1 - azimuthLoss;
+                // Roof azimuth: 180° (true south) is optimal in India and
+                // is still the default, so default results are unchanged.
+                // The loss model + sources (PVGIS / NREL PVWatts) live in
+                // azimuth.js. With multiple roof sections each section's
+                // own azimuth is area-weighted; otherwise the single
+                // azimuth control above applies. Monthly/annual energy
+                // below all multiply by this one factor, so dashboard,
+                // charts and finance stay consistent.
+                const azimuthDerating =
+                    roofSections.length > 0
+                        ? SolarPoleAzimuth.weightedAzimuthFactor(
+                              roofSections,
+                              userTilt,
+                          )
+                        : SolarPoleAzimuth.azimuthFactor(
+                              currentAzimuth,
+                              userTilt,
+                          );
+                lastAzimuthSummary = {
+                    azimuthDeg: currentAzimuth,
+                    label: SolarPoleAzimuth.compassLabel(currentAzimuth),
+                    factor: azimuthDerating,
+                    percentVsSouth: Math.round((azimuthDerating - 1) * 100),
+                    sections: roofSections.map((section) => ({
+                        area: section.area,
+                        azimuthDeg: section.azimuthDeg ?? 180,
+                    })),
+                };
 
                 _log("Advanced India Solar Calculation Factors:", {
                     panelEfficiency: `${(panelEfficiency * 100).toFixed(2)}%`,
@@ -8606,7 +8713,7 @@
                     degradation: `${(degradationFirstYear * 100).toFixed(1)}%`,
                     performanceRatio: `${(performanceRatio * 100).toFixed(1)}%`,
                     tiltDerating: `${(tiltDerating * 100).toFixed(1)}% (${userTilt}° tilt)`,
-                    azimuthDerating: `${(azimuthDerating * 100).toFixed(1)}%`,
+                    azimuthDerating: `${(azimuthDerating * 100).toFixed(1)}% (${currentAzimuth}° ${SolarPoleAzimuth.compassLabel(currentAzimuth)}${roofSections.length > 0 ? `, ${roofSections.length} sections area-weighted` : ""})`,
                     overallSystemEfficiency: `${(panelEfficiency * systemEfficiency * performanceRatio * tiltDerating * azimuthDerating * 100).toFixed(2)}%`,
                 });
 
@@ -9042,6 +9149,8 @@
                     coveragePercent,
                     tempDeratingPercent: tempDerating,
                     annualSavingsINR,
+                    roofAzimuthDeg: currentAzimuth,
+                    azimuthPercentVsSouth: lastAzimuthSummary.percentVsSouth,
                 });
 
                 showStatus("✅ Analysis complete!", "success");
@@ -10056,6 +10165,10 @@ ${systemContext}`,
                 layer: sectionLayer,
                 points: [...roofPoints],
                 area: area,
+                // Each section keeps the direction/tilt chosen when it
+                // was saved; editable per section in the list below.
+                azimuthDeg: currentAzimuth,
+                tiltDeg: currentTilt,
             });
 
             updateRoofSectionsList();
@@ -10082,11 +10195,33 @@ ${systemContext}`,
             const totalArea = roofSections.reduce((sum, s) => sum + s.area, 0);
             totalEl.textContent = `Total: ${totalArea.toFixed(1)} m²`;
 
+            const presetOptions = (selected) =>
+                (selected % 45 === 0
+                    ? []
+                    : [[selected, SolarPoleAzimuth.compassLabel(selected)]])
+                    .concat([
+                    [0, "N"],
+                    [45, "NE"],
+                    [90, "E"],
+                    [135, "SE"],
+                    [180, "S"],
+                    [225, "SW"],
+                    [270, "W"],
+                        [315, "NW"],
+                    ])
+                    .map(
+                        ([deg, label]) =>
+                            `<option value="${deg}"${deg === selected ? " selected" : ""}>${label} ${deg}°</option>`,
+                    )
+                    .join("");
             listEl.innerHTML = roofSections
                 .map(
                     (section, i) => `
                 <div class="roof-section-item">
                     <span><i class="fas fa-home" style="color: var(--primary); margin-right: 6px;"></i> Section ${i + 1}: ${section.area.toFixed(1)} m²</span>
+                    <select aria-label="Section ${i + 1} roof direction" onchange="updateRoofSectionAzimuth(${section.id}, this.value)" style="padding: 4px;">
+                        ${presetOptions(section.azimuthDeg ?? 180)}
+                    </select>
                     <button onclick="removeRoofSection(${section.id})" style="background: transparent; border: none; color: var(--error); cursor: pointer;">
                         <i class="fas fa-times"></i>
                     </button>
@@ -10094,6 +10229,18 @@ ${systemContext}`,
             `,
                 )
                 .join("");
+        }
+
+        function updateRoofSectionAzimuth(id, value) {
+            const section = roofSections.find((s) => s.id === id);
+            if (!section) return;
+            section.azimuthDeg = Math.round(
+                SolarPoleAzimuth.normalizeAzimuthDeg(value),
+            ) % 360;
+            showStatus(
+                `Section direction set to ${section.azimuthDeg}° (${SolarPoleAzimuth.compassLabel(section.azimuthDeg)}) — recalculate to update results`,
+                "info",
+            );
         }
 
         function removeRoofSection(id) {
@@ -10286,6 +10433,23 @@ ${systemContext}`,
                 doc.text(`${sizing.panelWattage}W`, col1, yPos + 28);
 
                 doc.setFont("helvetica", "normal");
+                doc.text("Roof Direction:", col3, yPos + 22);
+                doc.setFont("helvetica", "bold");
+                const pdfAzimuth = lastAzimuthSummary || {
+                    azimuthDeg: currentAzimuth,
+                    label: SolarPoleAzimuth.compassLabel(currentAzimuth),
+                    percentVsSouth: SolarPoleAzimuth.azimuthPercentVsSouth(
+                        currentAzimuth,
+                        currentTilt,
+                    ),
+                };
+                doc.text(
+                    `${pdfAzimuth.azimuthDeg}° ${pdfAzimuth.label} (${pdfAzimuth.percentVsSouth}% vs south)`,
+                    col3,
+                    yPos + 28,
+                );
+
+                doc.setFont("helvetica", "normal");
                 doc.text("Roof Coverage:", col2, yPos + 22);
                 const coverage = (
                     ((currentPanelCount * 2.0) / roofArea) *
@@ -10300,8 +10464,13 @@ ${systemContext}`,
                 ensureSpace(40);
                 sectionTitle("Energy Production");
 
-                // Calculate production
-                const annualProduction = sizing.systemSizeKW * 1500; // India average
+                // Calculate production (India average, adjusted for roof
+                // direction so the PDF moves with the dashboard)
+                const pdfAzimuthFactor = lastAzimuthSummary
+                    ? lastAzimuthSummary.factor
+                    : SolarPoleAzimuth.azimuthFactor(currentAzimuth, currentTilt);
+                const annualProduction =
+                    sizing.systemSizeKW * 1500 * pdfAzimuthFactor;
                 const monthlyAvg = annualProduction / 12;
                 const dailyAvg = annualProduction / 365;
 
